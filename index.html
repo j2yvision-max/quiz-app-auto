@@ -1,0 +1,817 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>자동차정비기능사 필기 퀴즈</title>
+  <!-- Tailwind CSS CDN -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Google Fonts: Pretendard / Noto Sans KR & Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['"Noto Sans KR"', 'Inter', 'sans-serif'],
+          },
+          colors: {
+            brand: {
+              50: '#eff6ff',
+              100: '#dbeafe',
+              500: '#2563eb',
+              600: '#1d4ed8',
+              700: '#1e40af',
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* 모바일 터치 최적화 및 부드러운 전환 효과 */
+    * {
+      -webkit-tap-highlight-color: transparent;
+      word-break: keep-all;
+    }
+    body {
+      background-color: #f1f5f9;
+      color: #0f172a;
+      font-family: 'Noto Sans KR', 'Inter', sans-serif;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(12px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.28s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+    }
+    /* 커스텀 스크롤바 (모달 내부용) */
+    ::-webkit-scrollbar {
+      width: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #f1f5f9;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col items-center justify-start sm:justify-center p-0 sm:p-4 bg-slate-100">
+
+  <!-- 모바일 최적화 메인 앱 컨테이너 (최대 너비 520px) -->
+  <div id="app-container" class="w-full max-w-[520px] min-h-screen sm:min-h-[820px] bg-white sm:rounded-3xl sm:shadow-xl sm:border sm:border-slate-200 flex flex-col overflow-hidden relative">
+
+    <!-- 상단 헤더 영역 -->
+    <header class="bg-slate-900 text-white px-5 py-4 flex items-center justify-between sticky top-0 z-20 shadow-sm">
+      <div class="flex items-center gap-2.5">
+        <!-- 자동차 아이콘 SVG -->
+        <div class="w-10 h-10 rounded-2xl bg-blue-600 flex items-center justify-center shadow-inner shrink-0">
+          <svg class="w-6 h-6 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M8 17h.01M16 17h.01M3 11l1.5-4.5A2 2 0 016.4 5h11.2a2 2 0 011.9 1.5L21 11m-18 0h18v6a1 1 0 01-1 1h-1a1 1 0 01-1-1v-1H6v1a1 1 0 01-1 1H4a1 1 0 01-1-1v-6z" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-lg font-extrabold tracking-tight leading-tight">자동차정비기능사</h1>
+          <p id="quiz-source-badge" class="text-xs text-blue-300 font-medium">기본 핵심 기출 5제</p>
+        </div>
+      </div>
+
+      <!-- 내 자료로 문제 만들기 버튼 -->
+      <button id="open-custom-modal-btn" type="button"
+        class="px-3.5 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 active:scale-95 text-sm font-bold text-blue-300 border border-slate-700 transition flex items-center gap-1.5">
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.3" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v16m8-8H4" />
+        </svg>
+        <span>자료 입력</span>
+      </button>
+    </header>
+
+    <!-- 진행 상태 바 영역 (퀴즈 화면에서만 표시) -->
+    <div id="progress-section" class="bg-slate-50 px-5 pt-4 pb-3 border-b border-slate-200">
+      <div class="flex items-center justify-between mb-2">
+        <span id="category-tag" class="inline-block px-3 py-1 rounded-full text-xs font-bold bg-blue-100 text-blue-700">
+          기관 장치
+        </span>
+        <span class="text-base font-extrabold text-slate-700">
+          문제 <span id="current-num" class="text-blue-600 text-lg">1</span> / <span id="total-num">5</span>
+        </span>
+      </div>
+      <!-- 전체 진행 게이지 -->
+      <div class="w-full h-3 bg-slate-200 rounded-full overflow-hidden">
+        <div id="progress-bar" class="h-full bg-blue-600 rounded-full transition-all duration-300" style="width: 20%;"></div>
+      </div>
+    </div>
+
+    <!-- 메인 콘텐츠 영역 -->
+    <main class="flex-1 flex flex-col justify-between p-5 sm:p-6 overflow-y-auto">
+
+      <!-- [화면 1] 퀴즈 풀이 화면 -->
+      <div id="quiz-view" class="flex-1 flex flex-col justify-between">
+        <div>
+          <!-- 문제 텍스트 (고2 학생 가독성을 위해 20px 이상 굵은 폰트) -->
+          <div class="mb-6">
+            <h2 id="question-text" class="text-[20px] sm:text-[22px] font-extrabold text-slate-900 leading-snug">
+              문제를 불러오는 중입니다...
+            </h2>
+          </div>
+
+          <!-- 4지선다 보기 버튼 컨테이너 (엄지손가락으로 누르기 쉬운 최소 높이 60px) -->
+          <div id="options-container" class="flex flex-col gap-3.5">
+            <!-- JS로 4개의 보기 버튼 동적 생성 -->
+          </div>
+
+          <!-- 정답 선택 후 즉시 표시되는 해설 카드 -->
+          <div id="explanation-box" class="hidden mt-6 p-5 rounded-2xl border-2 animate-fade-up">
+            <div class="flex items-center gap-2 mb-2">
+              <span id="result-badge" class="px-3 py-1 rounded-lg text-sm font-extrabold"></span>
+              <span id="correct-answer-label" class="text-base font-bold text-slate-800"></span>
+            </div>
+            <p id="explanation-text" class="text-[17px] text-slate-700 leading-relaxed font-medium">
+            </p>
+          </div>
+        </div>
+
+        <!-- 하단 다음 문제 버튼 영역 -->
+        <div id="next-btn-wrapper" class="hidden mt-6 pt-2 animate-fade-up">
+          <button id="next-btn" type="button"
+            class="w-full min-h-[60px] rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-[19px] font-extrabold shadow-lg shadow-blue-600/25 transition flex items-center justify-center gap-2">
+            <span id="next-btn-text">다음 문제로</span>
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 7l5 5m0 0l-5 5m5-5H6" />
+            </svg>
+          </button>
+        </div>
+      </div>
+
+      <!-- [화면 2] 최종 결과 및 점수 요약 화면 -->
+      <div id="result-view" class="hidden flex-1 flex flex-col justify-between animate-fade-up">
+        <div>
+          <!-- 점수 카드 -->
+          <div class="bg-gradient-to-br from-slate-900 to-slate-800 text-white rounded-3xl p-6 text-center shadow-lg mb-6">
+            <p class="text-sm font-bold text-blue-300 uppercase tracking-wider mb-1">퀴즈 완료!</p>
+            <div class="my-3 flex items-baseline justify-center gap-1">
+              <span id="final-score" class="text-6xl font-black text-white">80</span>
+              <span class="text-2xl font-bold text-slate-300">점</span>
+            </div>
+            <p id="final-count-text" class="text-lg font-bold text-blue-200 mb-3">
+              5문제 중 4문제 정답
+            </p>
+            <div class="bg-white/10 rounded-2xl p-3.5">
+              <p id="encouragement-msg" class="text-base font-medium text-white leading-snug">
+                훌륭합니다! 합격권에 한 걸음 더 가까워졌어요!
+              </p>
+            </div>
+          </div>
+
+          <!-- 문제별 정오표 및 틀린 문제 복습 요약 -->
+          <div class="mb-4">
+            <h3 class="text-lg font-extrabold text-slate-800 mb-3 flex items-center gap-2">
+              <span>문제별 결과 및 오답 노트</span>
+            </h3>
+            <div id="review-list" class="flex flex-col gap-3">
+              <!-- JS로 5문제 요약 카드 생성 -->
+            </div>
+          </div>
+        </div>
+
+        <!-- 하단 다시 풀기 / 새 자료 버튼 -->
+        <div class="mt-6 flex flex-col gap-3">
+          <button id="retry-btn" type="button"
+            class="w-full min-h-[60px] rounded-2xl bg-blue-600 hover:bg-blue-700 active:scale-[0.98] text-white text-[19px] font-extrabold shadow-lg shadow-blue-600/25 transition">
+            처음부터 다시 풀기
+          </button>
+          <button id="result-custom-btn" type="button"
+            class="w-full min-h-[54px] rounded-2xl bg-slate-100 hover:bg-slate-200 active:scale-[0.98] text-slate-700 text-[17px] font-bold transition">
+            내 학습 자료 붙여넣어 새 퀴즈 만들기
+          </button>
+        </div>
+      </div>
+
+    </main>
+
+    <!-- [모달] 내 자료로 문제 만들기 (자료 붙여넣기 / 문제 직접 편집) -->
+    <div id="custom-modal" class="hidden fixed inset-0 z-50 bg-slate-900/70 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4">
+      <div class="bg-white w-full max-w-[520px] max-h-[92vh] rounded-t-3xl sm:rounded-3xl flex flex-col overflow-hidden shadow-2xl animate-fade-up">
+        <!-- 모달 헤더 -->
+        <div class="px-5 py-4 bg-slate-900 text-white flex items-center justify-between shrink-0">
+          <div>
+            <h3 class="text-lg font-extrabold">내 자료로 5문제 만들기</h3>
+            <p class="text-xs text-slate-300">수업 프린트나 요약 노트를 붙여넣으면 퀴즈가 생성됩니다.</p>
+          </div>
+          <button id="close-modal-btn" type="button" class="w-10 h-10 rounded-xl bg-slate-800 hover:bg-slate-700 flex items-center justify-center text-slate-200">
+            <svg class="w-6 h-6" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          </button>
+        </div>
+
+        <!-- 모달 본문 -->
+        <div class="p-5 overflow-y-auto flex-1 space-y-4">
+          <!-- 안내 메시지 박스 -->
+          <div id="modal-alert" class="hidden p-3.5 rounded-xl text-sm font-bold"></div>
+
+          <div>
+            <div class="flex items-center justify-between mb-1.5">
+              <label for="study-material-input" class="text-base font-extrabold text-slate-800">
+                학습 자료 텍스트 붙여넣기
+              </label>
+              <button id="insert-sample-text-btn" type="button" class="text-xs font-bold text-blue-600 underline hover:text-blue-800">
+                예시 자료 채우기
+              </button>
+            </div>
+            <p class="text-xs text-slate-500 mb-2 leading-relaxed">
+              • 핵심 개념 문장(예: "~은 ~하는 장치이다", "A : B 설명") 5줄 이상을 붙여넣으면 자동으로 4지선다 5문제를 출제합니다.<br/>
+              • 또는 아래 형식으로 직접 작성해도 인식됩니다:<br/>
+              <code class="text-slate-700 bg-slate-100 px-1.5 py-0.5 rounded">Q: 문제 / 1) 보기1 / 2) 보기2 / 3) 보기3 / 4) 보기4 / 정답: 1 / 해설: 내용</code>
+            </p>
+            <textarea id="study-material-input" rows="8"
+              placeholder="여기에 선생님께 받은 수업 자료나 요점 정리 내용을 길게 눌러 붙여넣으세요..."
+              class="w-full p-4 rounded-2xl border-2 border-slate-200 focus:border-blue-600 focus:outline-none text-base text-slate-800 leading-relaxed resize-none"></textarea>
+          </div>
+        </div>
+
+        <!-- 모달 하단 버튼 -->
+        <div class="p-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row gap-2.5 shrink-0">
+          <button id="restore-default-btn" type="button"
+            class="sm:w-1/3 min-h-[52px] rounded-2xl bg-slate-200 hover:bg-slate-300 text-slate-800 text-base font-bold transition">
+            기본 기출 복원
+          </button>
+          <button id="generate-quiz-btn" type="button"
+            class="sm:w-2/3 min-h-[52px] rounded-2xl bg-blue-600 hover:bg-blue-700 text-white text-lg font-extrabold shadow-md transition">
+            이 자료로 5문제 시작하기
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * 1. 기본 내장 문제 데이터 (자동차정비기능사 필기 핵심 5문제 - 고2 수준 맞춤)
+     * 첨부 파일이 누락되었을 때 즉시 풀 수 있도록 기관·섀시·전기 핵심 영역을 수록
+     * ============================================================================
+     */
+    const DEFAULT_QUIZ_DATA = [
+      {
+        category: "자동차 기관",
+        question: "4행정 사이클 기관에서 크랭크축이 2회전(720°)하는 동안 흡기 밸브와 배기 밸브는 각각 몇 번씩 열리는가?",
+        options: [
+          "각각 1번씩 열린다",
+          "각각 2번씩 열린다",
+          "흡기 2번, 배기 1번 열린다",
+          "각각 4번씩 열린다"
+        ],
+        answerIndex: 0,
+        explanation: "4행정 사이클 기관(흡입-압축-폭발-배기)은 크랭크축이 2회전(720°)할 때 캠축이 1회전(360°)하므로, 흡기 밸브와 배기 밸브는 각각 1번씩만 열립니다."
+      },
+      {
+        category: "자동차 기관",
+        question: "디젤 기관의 연료 장치에서 연료를 고압으로 압축하여 연소실 내에 안개처럼 뿜어주는 부품은 무엇인가?",
+        options: [
+          "점화 플러그",
+          "분사 노즐(인젝터)",
+          "스로틀 바디",
+          "연료 여과기"
+        ],
+        answerIndex: 1,
+        explanation: "디젤 기관은 점화 플러그 대신 고온·고압으로 압축된 공기에 분사 노즐(인젝터)로 연료를 미세하게 분사하여 자기 착화시킵니다."
+      },
+      {
+        category: "자동차 섀시",
+        question: "자동차가 커브길을 돌 때 좌·우 구동 바퀴의 회전수 차이를 자동으로 조절해 원활하게 회전하도록 돕는 장치는?",
+        options: [
+          "클러치 장치",
+          "차동 장치(디퍼렌셜)",
+          "조향 기어 박스",
+          "완충 장치(쇽 업소버)"
+        ],
+        answerIndex: 1,
+        explanation: "차동 장치(Differential)는 선회 시 안쪽 바퀴보다 먼 거리를 이동하는 바깥쪽 바퀴의 회전수를 빠르게 조절해 미끄러짐 없이 부드럽게 회전하게 합니다."
+      },
+      {
+        category: "자동차 섀시",
+        question: "급제동 시 바퀴가 잠기는(Lock) 현상을 방지하여 조향 안정성을 유지하고 제동 거리를 줄여주는 장치는?",
+        options: [
+          "ABS (Anti-lock Brake System)",
+          "EPS (전동식 파워 스티어링)",
+          "ECS (전자제어 현가장장치)",
+          "TPMS (타이어 공기압 경보장치)"
+        ],
+        answerIndex: 0,
+        explanation: "ABS는 급제동 시 휠 속도 센서가 바퀴 잠김을 감지하면 유압을 초당 수십 회 단속하여 미끄러짐을 막고 핸들 조작이 가능하도록 돕는 장치입니다."
+      },
+      {
+        category: "자동차 전기",
+        question: "납산 배터리(축전지)의 충전 상태를 점검할 때 비중계로 측정하는 전해액의 표준 비중값(20℃ 기준)은?",
+        options: [
+          "1.050 ~ 1.080",
+          "1.120 ~ 1.150",
+          "1.260 ~ 1.280",
+          "1.450 ~ 1.500"
+        ],
+        answerIndex: 2,
+        explanation: "납산 배터리가 완전 충전되었을 때 전해액의 표준 비중은 20℃ 기준으로 1.260~1.280이며, 방전될수록 물의 비율이 높아져 비중이 낮아집니다."
+      }
+    ];
+
+    // 사용자가 테스트해볼 수 있는 예시 학습 자료 텍스트
+    const SAMPLE_STUDY_MATERIAL = `점화 플러그는 점화 코일에서 발생한 고전압 전류를 받아 연소실 내에 불꽃을 튀겨 혼합기를 점화시키는 부품이다.
+라디에이터는 엔진 내부를 순환하며 뜨거워진 냉각수의 열을 외부 공기로 방출하여 식혀주는 냉각 장치의 핵심 부품이다.
+알터네이터(교류 발전기)는 엔진의 회전력을 이용해 전기를 생산하여 배터리를 충전하고 각종 전기 장치에 전원을 공급한다.
+클러치는 엔진의 동력을 변속기로 전달하거나 차단하는 역할을 하며 변속 조작 및 출발 시 필수적이다.
+쇽 업소버(완충기)는 스프링의 신축 진동을 빠르게 흡수하여 승차감을 좋게 하고 타이어의 접지력을 유지한다.`;
+
+    /**
+     * ============================================================================
+     * 2. 앱 상태 관리 (State)
+     * ============================================================================
+     */
+    let currentQuestions = [...DEFAULT_QUIZ_DATA];
+    let currentIndex = 0;
+    let score = 0;
+    let isAnswered = false;
+    let userHistory = []; // 각 문제별 선택 기록 저장
+
+    // DOM 요소 참조
+    const quizSourceBadge = document.getElementById('quiz-source-badge');
+    const progressSection = document.getElementById('progress-section');
+    const categoryTag = document.getElementById('category-tag');
+    const currentNumEl = document.getElementById('current-num');
+    const totalNumEl = document.getElementById('total-num');
+    const progressBar = document.getElementById('progress-bar');
+
+    const quizView = document.getElementById('quiz-view');
+    const questionText = document.getElementById('question-text');
+    const optionsContainer = document.getElementById('options-container');
+    const explanationBox = document.getElementById('explanation-box');
+    const resultBadge = document.getElementById('result-badge');
+    const correctAnswerLabel = document.getElementById('correct-answer-label');
+    const explanationText = document.getElementById('explanation-text');
+    const nextBtnWrapper = document.getElementById('next-btn-wrapper');
+    const nextBtn = document.getElementById('next-btn');
+    const nextBtnText = document.getElementById('next-btn-text');
+
+    const resultView = document.getElementById('result-view');
+    const finalScoreEl = document.getElementById('final-score');
+    const finalCountText = document.getElementById('final-count-text');
+    const encouragementMsg = document.getElementById('encouragement-msg');
+    const reviewList = document.getElementById('review-list');
+    const retryBtn = document.getElementById('retry-btn');
+    const resultCustomBtn = document.getElementById('result-custom-btn');
+
+    // 모달 관련 DOM
+    const customModal = document.getElementById('custom-modal');
+    const openCustomModalBtn = document.getElementById('open-custom-modal-btn');
+    const closeModalBtn = document.getElementById('close-modal-btn');
+    const studyMaterialInput = document.getElementById('study-material-input');
+    const insertSampleTextBtn = document.getElementById('insert-sample-text-btn');
+    const restoreDefaultBtn = document.getElementById('restore-default-btn');
+    const generateQuizBtn = document.getElementById('generate-quiz-btn');
+    const modalAlert = document.getElementById('modal-alert');
+
+    /**
+     * ============================================================================
+     * 3. 퀴즈 렌더링 및 인터랙션 로직
+     * ============================================================================
+     */
+
+    // 퀴즈 초기화 및 시작
+    function startQuiz(questions = currentQuestions, sourceLabel = null) {
+      currentQuestions = questions;
+      currentIndex = 0;
+      score = 0;
+      isAnswered = false;
+      userHistory = [];
+
+      if (sourceLabel) {
+        quizSourceBadge.textContent = sourceLabel;
+      }
+
+      resultView.classList.add('hidden');
+      quizView.classList.remove('hidden');
+      progressSection.classList.remove('hidden');
+
+      renderQuestion();
+    }
+
+    // 현재 문제 화면 그리기
+    function renderQuestion() {
+      isAnswered = false;
+      const q = currentQuestions[currentIndex];
+      const total = currentQuestions.length;
+
+      // 상단 진행 정보 업데이트
+      categoryTag.textContent = q.category || "핵심 출제";
+      currentNumEl.textContent = currentIndex + 1;
+      totalNumEl.textContent = total;
+      const progressPercent = ((currentIndex + 1) / total) * 100;
+      progressBar.style.width = `${progressPercent}%`;
+
+      // 문제 텍스트 표시
+      questionText.textContent = `Q${currentIndex + 1}. ${q.question}`;
+
+      // 해설 및 다음 버튼 숨기기
+      explanationBox.classList.add('hidden');
+      nextBtnWrapper.classList.add('hidden');
+
+      // 4지선다 보기 버튼 생성
+      optionsContainer.innerHTML = '';
+      const numberLabels = ['①', '②', '③', '④'];
+
+      q.options.forEach((optionText, idx) => {
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.index = idx;
+        btn.className = [
+          'option-btn w-full min-h-[62px] p-4 rounded-2xl border-2 border-slate-200 bg-white',
+          'hover:border-blue-500 hover:bg-blue-50/50 active:scale-[0.99]',
+          'text-left flex items-center gap-3.5 transition-all duration-150 shadow-2xs'
+        ].join(' ');
+
+        btn.innerHTML = `
+          <span class="option-num w-9 h-9 rounded-xl bg-slate-100 text-slate-700 font-extrabold text-lg flex items-center justify-center shrink-0 transition-colors">
+            ${numberLabels[idx]}
+          </span>
+          <span class="option-text text-[18px] font-bold text-slate-800 leading-snug flex-1">
+            ${escapeHTML(optionText)}
+          </span>
+          <span class="option-icon shrink-0 hidden"></span>
+        `;
+
+        btn.addEventListener('click', () => handleSelectOption(idx));
+        optionsContainer.appendChild(btn);
+      });
+    }
+
+    // 보기 선택 시 즉시 채점 및 해설 표시
+    function handleSelectOption(selectedIndex) {
+      if (isAnswered) return; // 이미 답을 골랐다면 중복 클릭 방지
+      isAnswered = true;
+
+      const q = currentQuestions[currentIndex];
+      const isCorrect = selectedIndex === q.answerIndex;
+      if (isCorrect) score++;
+
+      // 사용자 응답 기록 저장
+      userHistory.push({
+        question: q.question,
+        options: q.options,
+        selectedIndex: selectedIndex,
+        answerIndex: q.answerIndex,
+        isCorrect: isCorrect,
+        explanation: q.explanation
+      });
+
+      // 모든 보기 버튼 상태 업데이트 및 잠금
+      const buttons = optionsContainer.querySelectorAll('.option-btn');
+      buttons.forEach((btn, idx) => {
+        btn.disabled = true;
+        btn.classList.remove('hover:border-blue-500', 'hover:bg-blue-50/50', 'active:scale-[0.99]');
+
+        const numSpan = btn.querySelector('.option-num');
+        const textSpan = btn.querySelector('.option-text');
+        const iconSpan = btn.querySelector('.option-icon');
+
+        if (idx === q.answerIndex) {
+          // 정답 강조 (초록색 + 체크 아이콘)
+          btn.classList.remove('border-slate-200', 'bg-white');
+          btn.classList.add('border-emerald-600', 'bg-emerald-50', 'ring-2', 'ring-emerald-600/20');
+          numSpan.classList.remove('bg-slate-100', 'text-slate-700');
+          numSpan.classList.add('bg-emerald-600', 'text-white');
+          textSpan.classList.add('text-emerald-950');
+          iconSpan.classList.remove('hidden');
+          iconSpan.innerHTML = `
+            <svg class="w-7 h-7 text-emerald-600" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7" />
+            </svg>
+          `;
+        } else if (idx === selectedIndex && !isCorrect) {
+          // 사용자가 고른 오답 강조 (빨간색 + X 아이콘)
+          btn.classList.remove('border-slate-200', 'bg-white');
+          btn.classList.add('border-rose-600', 'bg-rose-50');
+          numSpan.classList.remove('bg-slate-100', 'text-slate-700');
+          numSpan.classList.add('bg-rose-600', 'text-white');
+          textSpan.classList.add('text-rose-950');
+          iconSpan.classList.remove('hidden');
+          iconSpan.innerHTML = `
+            <svg class="w-7 h-7 text-rose-600" fill="none" stroke="currentColor" stroke-width="3" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+          `;
+        } else {
+          // 나머지 미선택 오답은 흐리게 처리
+          btn.classList.add('opacity-55');
+        }
+      });
+
+      // 하단 해설 카드 표시
+      explanationBox.classList.remove('hidden', 'bg-emerald-50/80', 'border-emerald-300', 'bg-rose-50/80', 'border-rose-300');
+      resultBadge.classList.remove('bg-emerald-600', 'text-white', 'bg-rose-600');
+
+      const numberLabels = ['①', '②', '③', '④'];
+      if (isCorrect) {
+        explanationBox.classList.add('bg-emerald-50/80', 'border-emerald-300');
+        resultBadge.classList.add('bg-emerald-600', 'text-white');
+        resultBadge.textContent = '정답입니다!';
+      } else {
+        explanationBox.classList.add('bg-rose-50/80', 'border-rose-300');
+        resultBadge.classList.add('bg-rose-600', 'text-white');
+        resultBadge.textContent = '아쉬워요, 오답!';
+      }
+
+      correctAnswerLabel.textContent = `정답: ${numberLabels[q.answerIndex]} ${q.options[q.answerIndex]}`;
+      explanationText.textContent = q.explanation;
+
+      // 다음 문제 버튼 텍스트 설정 및 노출
+      if (currentIndex === currentQuestions.length - 1) {
+        nextBtnText.textContent = '최종 점수 확인하기';
+      } else {
+        nextBtnText.textContent = '다음 문제로';
+      }
+      nextBtnWrapper.classList.remove('hidden');
+
+      // 모바일 화면에서 해설과 다음 버튼이 잘 보이도록 부드럽게 아래로 스크롤
+      setTimeout(() => {
+        nextBtnWrapper.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+      }, 100);
+    }
+
+    // 다음 문제 또는 결과 화면으로 이동
+    nextBtn.addEventListener('click', () => {
+      if (currentIndex < currentQuestions.length - 1) {
+        currentIndex++;
+        renderQuestion();
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      } else {
+        showFinalResult();
+      }
+    });
+
+    // 최종 결과 화면 표시
+    function showFinalResult() {
+      quizView.classList.add('hidden');
+      progressSection.classList.add('hidden');
+      resultView.classList.remove('hidden');
+
+      const total = currentQuestions.length;
+      const pointPerQuestion = Math.round(100 / total);
+      const calculatedScore = score === total ? 100 : score * pointPerQuestion;
+
+      finalScoreEl.textContent = calculatedScore;
+      finalCountText.textContent = `${total}문제 중 ${score}문제 정답`;
+
+      // 점수대별 맞춤 격려 메시지 (기능사 필기 합격 기준 60점 반영)
+      if (calculatedScore === 100) {
+        encouragementMsg.textContent = "완벽합니다! 만점이에요. 이 실력이면 필기시험 단번에 합격입니다!";
+      } else if (calculatedScore >= 80) {
+        encouragementMsg.textContent = "아주 잘했어요! 합격 기준(60점)을 가뿐히 넘기는 탄탄한 실력입니다!";
+      } else if (calculatedScore >= 60) {
+        encouragementMsg.textContent = "합격선 통과! 틀린 문제의 해설만 한 번 더 복습하면 완벽해집니다.";
+      } else {
+        encouragementMsg.textContent = "괜찮아요! 아래 오답 노트를 읽고 다시 한 번 도전해 보세요!";
+      }
+
+      // 문제별 복습 리스트 생성
+      const numberLabels = ['①', '②', '③', '④'];
+      reviewList.innerHTML = '';
+
+      userHistory.forEach((item, i) => {
+        const card = document.createElement('div');
+        card.className = `p-4 rounded-2xl border-2 ${
+          item.isCorrect ? 'border-emerald-200 bg-emerald-50/40' : 'border-rose-200 bg-rose-50/50'
+        }`;
+
+        card.innerHTML = `
+          <div class="flex items-center justify-between gap-2 mb-1.5">
+            <span class="text-sm font-extrabold ${item.isCorrect ? 'text-emerald-700' : 'text-rose-700'}">
+              문제 ${i + 1} · ${item.isCorrect ? 'O 정답' : 'X 오답'}
+            </span>
+          </div>
+          <p class="text-[16px] font-bold text-slate-900 mb-2 leading-snug">
+            ${escapeHTML(item.question)}
+          </p>
+          <div class="text-sm space-y-1 bg-white p-3 rounded-xl border border-slate-200/80">
+            ${
+              !item.isCorrect
+                ? `<p class="text-rose-600 font-bold">내가 고른 답: ${numberLabels[item.selectedIndex]} ${escapeHTML(item.options[item.selectedIndex])}</p>`
+                : ''
+            }
+            <p class="text-emerald-700 font-bold">정답: ${numberLabels[item.answerIndex]} ${escapeHTML(item.options[item.answerIndex])}</p>
+            <p class="text-slate-600 pt-1 leading-relaxed">${escapeHTML(item.explanation)}</p>
+          </div>
+        `;
+        reviewList.appendChild(card);
+      });
+
+      window.scrollTo({ top: 0, behavior: 'smooth' });
+    }
+
+    /**
+     * ============================================================================
+     * 4. 내 학습 자료 텍스트 -> 자동 4지선다 5문제 변환 엔진
+     * 사용자가 붙여넣은 자료 내용에서만 문제와 보기를 생성함
+     * ============================================================================
+     */
+
+    function parseMaterialToQuiz(rawText) {
+      const cleaned = rawText.trim();
+      if (!cleaned) {
+        throw new Error("학습 자료 내용을 먼저 붙여넣어 주세요.");
+      }
+
+      // 1) 명시적 Q/A 포맷이 포함된 경우 우선 파싱
+      const structuredBlocks = cleaned.split(/\n\s*\n/).filter(b => /Q\s*[:.]/i.test(b));
+      if (structuredBlocks.length >= 1) {
+        const parsedQuestions = [];
+        for (const block of structuredBlocks) {
+          const lines = block.split('\n').map(l => l.trim()).filter(Boolean);
+          const qLine = lines.find(l => /^Q\s*[:.]/i.test(l));
+          const optLines = lines.filter(l => /^[1-4①-④][).:\s]/.test(l));
+          const ansLine = lines.find(l => /^정답\s*[:.]/i.test(l));
+          const expLine = lines.find(l => /^해설\s*[:.]/i.test(l));
+
+          if (qLine && optLines.length >= 4 && ansLine) {
+            const question = qLine.replace(/^Q\s*[:.]\s*/i, '');
+            const options = optLines.slice(0, 4).map(o => o.replace(/^[1-4①-④][).:\s]\s*/, ''));
+            const ansMatch = ansLine.match(/[1-4]/);
+            const answerIndex = ansMatch ? parseInt(ansMatch[0], 10) - 1 : 0;
+            const explanation = expLine
+              ? expLine.replace(/^해설\s*[:.]\s*/i, '')
+              : `자료 내용에 따라 정답은 ${options[answerIndex]}입니다.`;
+
+            parsedQuestions.push({
+              category: "내 자료 문제",
+              question,
+              options,
+              answerIndex,
+              explanation
+            });
+          }
+        }
+        if (parsedQuestions.length > 0) {
+          return parsedQuestions.slice(0, 5);
+        }
+      }
+
+      // 2) 일반 줄글/요약 자료 문장 분석 ("A는 B이다", "A : B" 형태 추출)
+      const rawSentences = cleaned
+        .split(/\n+|(?<=[.?!])\s+/)
+        .map(s => s.replace(/^[-*•·\d.)\s]+/, '').trim())
+        .filter(s => s.length >= 12);
+
+      const factPairs = [];
+
+      for (const sentence of rawSentences) {
+        // 패턴 A: "용어 : 설명" 또는 "용어 - 설명"
+        const colonMatch = sentence.match(/^([^:–-]{2,28})\s*[:–-]\s*(.{8,})$/);
+        if (colonMatch) {
+          factPairs.push({
+            term: colonMatch[1].trim(),
+            desc: colonMatch[2].trim(),
+            full: sentence
+          });
+          continue;
+        }
+
+        // 패턴 B: "주어(은/는/이란/란) 서술어"
+        const topicMatch = sentence.match(/^(.{2,26}?)(?:은|는|이란|란)\s+(.{8,})$/);
+        if (topicMatch) {
+          factPairs.push({
+            term: topicMatch[1].trim(),
+            desc: topicMatch[2].trim(),
+            full: sentence
+          });
+        }
+      }
+
+      if (factPairs.length < 4) {
+        throw new Error(
+          "자료를 4지선다 문제로 만들려면 최소 4문장 이상의 핵심 개념이 필요합니다. '예시 자료 채우기'를 눌러 형식을 확인해 보세요!"
+        );
+      }
+
+      // 최대 5문제 생성 (자료에 있는 다른 용어들을 오답 보기로 조합하여 철저히 자료 내에서만 출제)
+      const targetPairs = factPairs.slice(0, 5);
+      const allTerms = [...new Set(factPairs.map(p => p.term))];
+
+      const generated = targetPairs.map((pair, idx) => {
+        // 다른 문장의 핵심 용어 3개를 오답 보기로 추출
+        const distractors = allTerms
+          .filter(t => t !== pair.term)
+          .sort(() => Math.random() - 0.5)
+          .slice(0, 3);
+
+        // 만약 고유 용어가 부족할 경우 자료 문장 내 다른 단어 보충
+        while (distractors.length < 3) {
+          distractors.push(`해당 사항 없음 (${distractors.length + 1})`);
+        }
+
+        const options = [pair.term, ...distractors].sort(() => Math.random() - 0.5);
+        const answerIndex = options.indexOf(pair.term);
+
+        // 질문 문장 다듬기
+        const cleanDesc = pair.desc.replace(/[.다]+$/, '');
+        const question = `다음 자료 설명에 해당하는 장치(용어)로 옳은 것은?\n"${cleanDesc}하는 것"`;
+
+        return {
+          category: "내 자료 출제",
+          question: `자료에서 설명하는 "${cleanDesc}"에 해당하는 것은 무엇인가?`,
+          options,
+          answerIndex,
+          explanation: `첨부(입력)하신 자료 원문: "${pair.full}"`
+        };
+      });
+
+      return generated;
+    }
+
+    /**
+     * ============================================================================
+     * 5. 모달 및 유틸리티 이벤트 연결
+     * ============================================================================
+     */
+    function openModal() {
+      modalAlert.classList.add('hidden');
+      customModal.classList.remove('hidden');
+    }
+
+    function closeModal() {
+      customModal.classList.add('hidden');
+    }
+
+    function showModalMessage(msg, isError = true) {
+      modalAlert.textContent = msg;
+      modalAlert.classList.remove('hidden', 'bg-rose-100', 'text-rose-800', 'bg-emerald-100', 'text-emerald-800');
+      if (isError) {
+        modalAlert.classList.add('bg-rose-100', 'text-rose-800');
+      } else {
+        modalAlert.classList.add('bg-emerald-100', 'text-emerald-800');
+      }
+    }
+
+    function escapeHTML(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#039;');
+    }
+
+    openCustomModalBtn.addEventListener('click', openModal);
+    resultCustomBtn.addEventListener('click', openModal);
+    closeModalBtn.addEventListener('click', closeModal);
+
+    // 모달 바깥 배경 터치 시 닫기
+    customModal.addEventListener('click', (e) => {
+      if (e.target === customModal) closeModal();
+    });
+
+    // 예시 자료 채우기 버튼
+    insertSampleTextBtn.addEventListener('click', () => {
+      studyMaterialInput.value = SAMPLE_STUDY_MATERIAL;
+      showModalMessage("예시 학습 자료 5문장이 입력되었습니다. 아래 파란 버튼을 눌러보세요!", false);
+    });
+
+    // 기본 기출 문제로 복원
+    restoreDefaultBtn.addEventListener('click', () => {
+      closeModal();
+      startQuiz(DEFAULT_QUIZ_DATA, "기본 핵심 기출 5제");
+    });
+
+    // 입력한 자료로 5문제 생성 및 시작
+    generateQuizBtn.addEventListener('click', () => {
+      try {
+        const customQuestions = parseMaterialToQuiz(studyMaterialInput.value);
+        closeModal();
+        startQuiz(customQuestions, `내 자료 맞춤 ${customQuestions.length}제`);
+      } catch (err) {
+        showModalMessage(err.message, true);
+      }
+    });
+
+    // 다시 풀기 버튼
+    retryBtn.addEventListener('click', () => {
+      startQuiz(currentQuestions);
+    });
+
+    // 페이지 로드 시 즉시 기본 퀴즈 시작
+    window.addEventListener('DOMContentLoaded', () => {
+      startQuiz(DEFAULT_QUIZ_DATA, "기본 핵심 기출 5제");
+    });
+  </script>
+</body>
+</html>
